@@ -42,17 +42,18 @@ export function createDeskScene({
   reducedMotion = false
 }) {
   const scene = new THREE.Scene();
-  const fogColorDay = new THREE.Color('#f6efe2');
-  const fogColorNight = new THREE.Color('#131c2e');
-  scene.background = fogColorDay.clone();
-  scene.fog = new THREE.Fog(fogColorDay.clone(), 12, 26);
+  const fogColorDay = new THREE.Color('#f5ede0');
+  const fogColorNight = new THREE.Color('#10192b');
+  scene.background = null;
+  scene.fog = new THREE.Fog(fogColorDay.clone(), 13, 28);
 
   const renderer = new THREE.WebGLRenderer({
     canvas,
     antialias: true,
-    alpha: false,
+    alpha: true,
     powerPreference: 'high-performance'
   });
+  renderer.setClearColor(0x000000, 0);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.06;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -265,12 +266,6 @@ export function createDeskScene({
     const duration = reducedMotion ? 0 : 0.75;
 
     const targetBg = isNight ? fogColorNight : fogColorDay;
-    gsap.to(scene.background, {
-      r: targetBg.r,
-      g: targetBg.g,
-      b: targetBg.b,
-      duration
-    });
     gsap.to(scene.fog.color, {
       r: targetBg.r,
       g: targetBg.g,

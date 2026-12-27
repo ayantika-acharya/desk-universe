@@ -11,7 +11,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,400&family=IBM+Plex+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400&family=IBM+Plex+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
   </head>
@@ -39,11 +39,17 @@
       <span id="cursor-label" class="cursor-label"></span>
     </div>
 
-    <!-- 3D Canvas Stage -->
+    <!-- Full-bleed Ambient Light & 3D Stage -->
     <main id="stage" class="stage" aria-label="Interactive 3D student desk">
+      <div class="ambient-backdrop" aria-hidden="true">
+        <div class="ambient-orb ambient-orb--key"></div>
+        <div class="ambient-orb ambient-orb--fill"></div>
+        <div class="ambient-orb ambient-orb--lamp"></div>
+        <div id="ambient-pointer" class="ambient-pointer"></div>
+      </div>
+
       <canvas id="scene-canvas" class="scene-canvas" aria-hidden="true"></canvas>
 
-      <!-- Subtle screen-reader & keyboard description -->
       <p class="sr-only">
         Interactive 3D desk with a laptop for projects, stacked books for skills,
         a phone for contact links, and a desk lamp to switch between day and night.
@@ -52,10 +58,10 @@
 
       <!-- Top HUD -->
       <header class="hud-top">
-        <div class="brand">
+        <div class="brand glass-hud">
           <span class="brand-dot" aria-hidden="true"></span>
           <div>
-            <p class="brand-eyebrow" id="hud-name">Desk Universe</p>
+            <p class="brand-name" id="hud-name">Desk Universe</p>
             <p class="brand-role" id="hud-role">Student &amp; Developer</p>
           </div>
         </div>
@@ -63,7 +69,7 @@
         <nav class="hud-actions" aria-label="View controls">
           <button
             id="btn-list-view"
-            class="pill-btn"
+            class="pill-btn glass-hud"
             type="button"
             aria-expanded="false"
             aria-controls="list-view"
@@ -81,7 +87,7 @@
 
           <button
             id="btn-theme"
-            class="pill-btn pill-btn--icon"
+            class="pill-btn glass-hud"
             type="button"
             aria-label="Switch to night mode"
             title="Switch day and night (L)"
@@ -98,9 +104,8 @@
         </nav>
       </header>
 
-      <!-- Hero Caption (shown when overview is active) -->
+      <!-- Hero Caption (sits cleanly over open full-bleed space) -->
       <section id="hero-caption" class="hero-caption" aria-label="Introduction">
-        <p class="hero-eyebrow">Interactive 3D Portfolio</p>
         <h1 class="hero-title">Welcome to my <em>desk</em></h1>
         <p id="hero-tagline" class="hero-tagline">
           Click the laptop, books, phone, or lamp to explore.
@@ -110,7 +115,7 @@
       <!-- Back Button (shown when zoomed into an object) -->
       <button
         id="btn-back"
-        class="back-btn is-hidden"
+        class="back-btn glass-hud is-hidden"
         type="button"
         aria-label="Back to full desk view"
       >
@@ -122,7 +127,7 @@
       </button>
 
       <!-- Bottom Keyboard & Touch Dock -->
-      <nav id="desk-dock" class="desk-dock" aria-label="Desk objects">
+      <nav id="desk-dock" class="desk-dock glass-hud" aria-label="Desk objects">
         <button class="dock-btn" type="button" data-object="laptop">
           <span class="dock-key">1</span>
           <span>Projects</span>
@@ -141,18 +146,18 @@
         </button>
       </nav>
 
-      <!-- Detail Drawer (opens on laptop / books / phone focus) -->
+      <!-- Detail Drawer (layered frosted glass) -->
       <aside
         id="detail-drawer"
-        class="detail-drawer is-hidden"
+        class="detail-drawer glass-panel is-hidden"
         role="dialog"
         aria-modal="false"
         aria-labelledby="drawer-title"
       >
         <div class="drawer-header">
           <div>
-            <p id="drawer-eyebrow" class="drawer-eyebrow">Section</p>
             <h2 id="drawer-title" class="drawer-title">Title</h2>
+            <p id="drawer-eyebrow" class="drawer-subtitle">From the desk</p>
           </div>
           <button
             id="btn-drawer-close"
@@ -175,18 +180,22 @@
       class="list-view is-hidden"
       aria-labelledby="list-title"
     >
+      <div class="list-ambient" aria-hidden="true">
+        <div class="ambient-orb ambient-orb--key"></div>
+        <div class="ambient-orb ambient-orb--fill"></div>
+      </div>
+
       <div class="list-container">
         <header class="list-header">
           <div>
-            <p class="list-eyebrow">Plain Reading View</p>
             <h1 id="list-title" class="list-title">Desk Universe</h1>
             <p id="list-subtitle" class="list-subtitle"></p>
-            <p id="fallback-notice" class="fallback-notice is-hidden">
+            <p id="fallback-notice" class="fallback-notice glass-item is-hidden">
               3D view is unavailable in this browser or device, so here is the full portfolio in a fast, readable layout.
             </p>
           </div>
           <div class="list-header-actions">
-            <button id="btn-list-theme" class="pill-btn" type="button">
+            <button id="btn-list-theme" class="pill-btn glass-hud" type="button">
               Switch Day / Night
             </button>
             <button id="btn-back-to-3d" class="pill-btn pill-btn--primary" type="button">

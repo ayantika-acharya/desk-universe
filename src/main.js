@@ -18,6 +18,7 @@ const els = {
   cursorDot: document.getElementById('cursor-dot'),
   cursorRing: document.getElementById('cursor-ring'),
   cursorLabel: document.getElementById('cursor-label'),
+  ambientPointer: document.getElementById('ambient-pointer'),
   hudName: document.getElementById('hud-name'),
   hudRole: document.getElementById('hud-role'),
   heroCaption: document.getElementById('hero-caption'),
@@ -97,16 +98,16 @@ function openSection(id) {
   els.drawer.classList.remove('is-hidden');
 
   if (id === 'laptop') {
-    els.drawerEyebrow.textContent = 'Laptop';
     els.drawerTitle.textContent = 'Projects';
+    els.drawerEyebrow.textContent = 'Laptop · Selected work';
     els.drawerBody.innerHTML = renderProjectsCards(profileData.projects);
   } else if (id === 'books') {
-    els.drawerEyebrow.textContent = 'Books';
     els.drawerTitle.textContent = 'Skills';
+    els.drawerEyebrow.textContent = 'Books · Tools & languages';
     els.drawerBody.innerHTML = renderSkillsCards(profileData.skills);
   } else if (id === 'phone') {
-    els.drawerEyebrow.textContent = 'Phone';
     els.drawerTitle.textContent = 'Contact';
+    els.drawerEyebrow.textContent = 'Phone · Direct links';
     els.drawerBody.innerHTML = renderContactCards(profileData.contact);
   }
 }
@@ -158,6 +159,8 @@ function setupCustomCursor() {
   let my = window.innerHeight / 2;
   let rx = mx;
   let ry = my;
+  let ax = mx;
+  let ay = my;
 
   window.addEventListener('pointermove', (e) => {
     mx = e.clientX;
@@ -169,6 +172,12 @@ function setupCustomCursor() {
     rx += (mx - rx) * 0.16;
     ry += (my - ry) * 0.16;
     els.cursorRing.style.transform = `translate(${rx}px, ${ry}px) translate(-50%, -50%)`;
+
+    if (els.ambientPointer) {
+      ax += (mx - ax) * 0.05;
+      ay += (my - ay) * 0.05;
+      els.ambientPointer.style.transform = `translate3d(${ax}px, ${ay}px, 0) translate(-50%, -50%)`;
+    }
     requestAnimationFrame(follow);
   }
   requestAnimationFrame(follow);
