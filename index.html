@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en" data-theme="day">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Desk Universe — Interactive 3D Student Portfolio</title>
+    <meta
+      name="description"
+      content="An interactive 3D student desk portfolio featuring projects, skills, and contact links."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,400&family=IBM+Plex+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <!-- Loading Screen -->
+    <div id="loader" class="loader" role="status" aria-live="polite">
+      <div class="loader-card">
+        <div class="loader-lamp" aria-hidden="true">
+          <span class="loader-shade"></span>
+          <span class="loader-glow"></span>
+          <span class="loader-stem"></span>
+          <span class="loader-base"></span>
+        </div>
+        <h1 class="loader-title">Desk Universe</h1>
+        <p class="loader-subtitle">Setting up the desk…</p>
+        <div class="loader-bar" aria-hidden="true">
+          <div id="loader-fill" class="loader-fill"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Custom Cursor (Desktop Mouse Only) -->
+    <div id="cursor-dot" class="cursor-dot" aria-hidden="true"></div>
+    <div id="cursor-ring" class="cursor-ring" aria-hidden="true">
+      <span id="cursor-label" class="cursor-label"></span>
+    </div>
+
+    <!-- 3D Canvas Stage -->
+    <main id="stage" class="stage" aria-label="Interactive 3D student desk">
+      <canvas id="scene-canvas" class="scene-canvas" aria-hidden="true"></canvas>
+
+      <!-- Subtle screen-reader & keyboard description -->
+      <p class="sr-only">
+        Interactive 3D desk with a laptop for projects, stacked books for skills,
+        a phone for contact links, and a desk lamp to switch between day and night.
+        Use the dock buttons at the bottom or Tab and Enter to explore.
+      </p>
+
+      <!-- Top HUD -->
+      <header class="hud-top">
+        <div class="brand">
+          <span class="brand-dot" aria-hidden="true"></span>
+          <div>
+            <p class="brand-eyebrow" id="hud-name">Desk Universe</p>
+            <p class="brand-role" id="hud-role">Student &amp; Developer</p>
+          </div>
+        </div>
+
+        <nav class="hud-actions" aria-label="View controls">
+          <button
+            id="btn-list-view"
+            class="pill-btn"
+            type="button"
+            aria-expanded="false"
+            aria-controls="list-view"
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+              <line x1="8" y1="6" x2="21" y2="6" />
+              <line x1="8" y1="12" x2="21" y2="12" />
+              <line x1="8" y1="18" x2="21" y2="18" />
+              <circle cx="4" cy="6" r="1" fill="currentColor" />
+              <circle cx="4" cy="12" r="1" fill="currentColor" />
+              <circle cx="4" cy="18" r="1" fill="currentColor" />
+            </svg>
+            <span>Plain list</span>
+          </button>
+
+          <button
+            id="btn-theme"
+            class="pill-btn pill-btn--icon"
+            type="button"
+            aria-label="Switch to night mode"
+            title="Switch day and night (L)"
+          >
+            <svg id="icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="4" />
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+            </svg>
+            <svg id="icon-moon" class="is-hidden" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+            </svg>
+            <span id="theme-label">Day</span>
+          </button>
+        </nav>
+      </header>
+
+      <!-- Hero Caption (shown when overview is active) -->
+      <section id="hero-caption" class="hero-caption" aria-label="Introduction">
+        <p class="hero-eyebrow">Interactive 3D Portfolio</p>
+        <h1 class="hero-title">Welcome to my <em>desk</em></h1>
+        <p id="hero-tagline" class="hero-tagline">
+          Click the laptop, books, phone, or lamp to explore.
+        </p>
+      </section>
+
+      <!-- Back Button (shown when zoomed into an object) -->
+      <button
+        id="btn-back"
+        class="back-btn is-hidden"
+        type="button"
+        aria-label="Back to full desk view"
+      >
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="m15 18-6-6 6-6" />
+        </svg>
+        <span>Back to desk</span>
+        <kbd>Esc</kbd>
+      </button>
+
+      <!-- Bottom Keyboard & Touch Dock -->
+      <nav id="desk-dock" class="desk-dock" aria-label="Desk objects">
+        <button class="dock-btn" type="button" data-object="laptop">
+          <span class="dock-key">1</span>
+          <span>Projects</span>
+        </button>
+        <button class="dock-btn" type="button" data-object="books">
+          <span class="dock-key">2</span>
+          <span>Skills</span>
+        </button>
+        <button class="dock-btn" type="button" data-object="phone">
+          <span class="dock-key">3</span>
+          <span>Contact</span>
+        </button>
+        <button class="dock-btn dock-btn--lamp" type="button" data-object="lamp">
+          <span class="dock-key">L</span>
+          <span id="dock-lamp-label">Night mode</span>
+        </button>
+      </nav>
+
+      <!-- Detail Drawer (opens on laptop / books / phone focus) -->
+      <aside
+        id="detail-drawer"
+        class="detail-drawer is-hidden"
+        role="dialog"
+        aria-modal="false"
+        aria-labelledby="drawer-title"
+      >
+        <div class="drawer-header">
+          <div>
+            <p id="drawer-eyebrow" class="drawer-eyebrow">Section</p>
+            <h2 id="drawer-title" class="drawer-title">Title</h2>
+          </div>
+          <button
+            id="btn-drawer-close"
+            class="icon-close"
+            type="button"
+            aria-label="Close panel and zoom out"
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+              <path d="M18 6 6 18M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+        <div id="drawer-body" class="drawer-body"></div>
+      </aside>
+    </main>
+
+    <!-- Plain List View / No-WebGL Fallback -->
+    <section
+      id="list-view"
+      class="list-view is-hidden"
+      aria-labelledby="list-title"
+    >
+      <div class="list-container">
+        <header class="list-header">
+          <div>
+            <p class="list-eyebrow">Plain Reading View</p>
+            <h1 id="list-title" class="list-title">Desk Universe</h1>
+            <p id="list-subtitle" class="list-subtitle"></p>
+            <p id="fallback-notice" class="fallback-notice is-hidden">
+              3D view is unavailable in this browser or device, so here is the full portfolio in a fast, readable layout.
+            </p>
+          </div>
+          <div class="list-header-actions">
+            <button id="btn-list-theme" class="pill-btn" type="button">
+              Switch Day / Night
+            </button>
+            <button id="btn-back-to-3d" class="pill-btn pill-btn--primary" type="button">
+              Back to 3D desk
+            </button>
+          </div>
+        </header>
+
+        <div id="list-content" class="list-content"></div>
+
+        <footer class="list-footer">
+          <p>All details are loaded from <code>profile.json</code>. Edit that file to personalize this site.</p>
+        </footer>
+      </div>
+    </section>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
