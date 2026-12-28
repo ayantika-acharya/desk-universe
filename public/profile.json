@@ -1,36 +1,69 @@
 {
   "profile": {
-    "name": "Your Name",
-    "role": "Student & Developer",
-    "tagline": "A small corner of the web where I share what I am learning and building.",
-    "location": "Your City, Country",
-    "availability": "Open to internships and collaborations"
+    "name": "Ayantika Acharya",
+    "role": "Student at St. Xavier's University",
+    "tagline": "A sunlit desk of ideas, code, and experiments — built with curiosity and care.",
+    "location": "Kolkata, India",
+    "availability": "Available for work"
+  },
+  "about": {
+    "headline": "Curiosity, craft, and late-night prototypes.",
+    "bio": "I'm Ayantika Acharya, a student at St. Xavier's University exploring thoughtful web experiences, interactive interfaces, and creative engineering. This desk is a living corner of the web where I share what I'm building and learning.",
+    "now": [
+      "Replace this with what you're currently studying or building this semester.",
+      "Placeholder for a side project, club, or hackathon you're excited about.",
+      "Placeholder for a book, course, or design tool you're exploring."
+    ],
+    "facts": [
+      { "label": "University", "value": "St. Xavier's University" },
+      { "label": "Status", "value": "Available for work" },
+      { "label": "Focus", "value": "Web · UI/UX · Creative Code" }
+    ]
   },
   "projects": [
     {
+      "id": "project-one",
       "title": "Project One Title",
       "category": "Web App",
       "year": "2026",
+      "role": "Creator & Developer",
       "summary": "Short placeholder description of what this project does and the problem it solves.",
-      "tech": ["HTML", "CSS", "JavaScript"],
+      "highlights": [
+        "Highlight the core feature, user impact, or technical challenge you solved.",
+        "Mention performance, accessibility, or design decisions you're proud of.",
+        "Add a metric or takeaway once you swap in your real project details."
+      ],
+      "tech": ["React", "TypeScript", "Tailwind CSS"],
       "liveUrl": "https://example.com/project-one",
       "repoUrl": "https://github.com/username/project-one"
     },
     {
+      "id": "project-two",
       "title": "Project Two Title",
       "category": "Creative Coding",
       "year": "2026",
-      "summary": "Placeholder for an experiment, class project, or personal tool you enjoyed building.",
-      "tech": ["Three.js", "Vite"],
+      "role": "Design & 3D",
+      "summary": "Placeholder for an experiment, class project, or interactive tool you enjoyed building.",
+      "highlights": [
+        "Describe the visual concept, animation system, or interactive mechanic.",
+        "Note what tools or shaders helped bring the idea to life."
+      ],
+      "tech": ["Three.js", "Vite", "GSAP"],
       "liveUrl": "https://example.com/project-two",
       "repoUrl": "https://github.com/username/project-two"
     },
     {
+      "id": "project-three",
       "title": "Project Three Title",
       "category": "UI / Design",
       "year": "2025",
+      "role": "UI/UX Designer",
       "summary": "Replace this with a link to a case study, prototype, or group project.",
-      "tech": ["Figma", "CSS"],
+      "highlights": [
+        "Share your research or wireframing process before jumping into visuals.",
+        "Include what you learned from feedback or usability testing."
+      ],
+      "tech": ["Figma", "CSS", "Prototyping"],
       "liveUrl": "https://example.com/project-three",
       "repoUrl": "https://github.com/username/project-three"
     }
@@ -38,22 +71,23 @@
   "skills": [
     {
       "group": "Languages",
-      "items": ["JavaScript", "HTML", "CSS", "Python (replace as needed)"]
+      "items": ["JavaScript", "TypeScript", "HTML", "CSS", "Python (placeholder)"]
     },
     {
       "group": "Frontend & Tools",
-      "items": ["Vite", "Git & GitHub", "Responsive Layout", "Accessibility Basics"]
+      "items": ["React", "Vite", "Tailwind CSS", "Git & GitHub", "Responsive Layout"]
     },
     {
       "group": "Currently Learning",
-      "items": ["Three.js", "GSAP Animation", "UI Craft"]
+      "items": ["Three.js & R3F", "GSAP Animation", "UI/UX Craft", "Web Audio"]
     }
   ],
   "contact": [
     {
       "label": "Email",
       "value": "you@example.com",
-      "href": "mailto:you@example.com"
+      "href": "mailto:you@example.com",
+      "copyable": true
     },
     {
       "label": "GitHub",
@@ -66,7 +100,7 @@
       "href": "https://linkedin.com/in/username"
     },
     {
-      "label": "Website / Resume",
+      "label": "Resume / Website",
       "value": "example.com/resume.pdf",
       "href": "https://example.com/resume.pdf"
     }
