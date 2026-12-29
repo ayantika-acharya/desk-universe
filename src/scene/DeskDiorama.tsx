@@ -1,11 +1,9 @@
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { useFrame } from '@react-three/fiber';
 import { useGLTF } from '@react-three/drei';
-import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import * as THREE from 'three';
 import gsap from 'gsap';
 import type { DeskSection, Mood, ProfileData, QualityTier } from '../types/profile';
-import { createWoodTexture } from './textures';
-import { createLinenBumpMap, createWoodPBRMaps } from './pbrMaps';
 
 export interface DeskDioramaProps {
   mood: Mood;
@@ -21,25 +19,23 @@ export interface DeskDioramaProps {
   onPlantRustle: () => void;
 }
 
-const GLB_URL = './models/studio3d_all.glb';
+const MODELS = {
+  desk: './models/01_desk_with_mat.glb',
+  laptop: './models/02_laptop.glb',
+  books: './models/03_book_stack.glb',
+  phone: './models/04_smartphone_stand.glb',
+  lamp: './models/05_architect_lamp.glb',
+  memo: './models/06_memo_pad_pencil.glb',
+  mug: './models/07_coffee_mug_coaster.glb',
+  plant: './models/08_potted_houseplant.glb',
+  cable: './models/09_braided_cable.glb',
+  pen: './models/10_fountain_pen.glb',
+  glasses: './models/11_eyeglasses.glb',
+  headphones: './models/12_studio_headphones.glb',
+  stickyNotes: './models/13_sticky_notes.glb'
+} as const;
 
-function placeOnSurface(
-  obj: THREE.Object3D,
-  x: number,
-  z: number,
-  rotY = 0,
-  scale = 1,
-  surfaceY = 0
-): number {
-  obj.scale.setScalar(scale);
-  obj.rotation.set(0, rotY, 0);
-  obj.position.set(x, 0, z);
-  obj.updateMatrixWorld(true);
-  const box = new THREE.Box3().setFromObject(obj);
-  obj.position.y += surfaceY - box.min.y;
-  obj.updateMatrixWorld(true);
-  return obj.position.y;
-}
+type ModelKey = keyof typeof MODELS;
 
 function enhanceMaterials(obj: THREE.Object3D) {
   obj.traverse((child) => {
@@ -50,7 +46,7 @@ function enhanceMaterials(obj: THREE.Object3D) {
     const mat = mesh.material as THREE.MeshStandardMaterial | undefined;
     if (mat && mat.isMeshStandardMaterial) {
       const cloned = mat.clone();
-      cloned.envMapIntensity = 1.35;
+      cloned.envMapIntensity = 1.25;
       cloned.userData = {
         ...cloned.userData,
         baseEmissiveIntensity: cloned.emissiveIntensity ?? 0,
@@ -59,6 +55,61 @@ function enhanceMaterials(obj: THREE.Object3D) {
       mesh.material = cloned;
     }
   });
+}
+
+function normalizeAndPlace(
+  source: THREE.Object3D,
+  opts: {
+    x: number;
+    z: number;
+    rotY?: number;
+    targetMaxDim?: number;
+    targetWidth?: number;
+    alignTopToZero?: boolean;
+    surfaceY?: number;
+  }
+): { obj: THREE.Object3D; baseY: number } {
+  const obj = source.clone(true);
+  enhanceMaterials(obj);
+
+  obj.rotation.set(0, 0, 0);
+  obj.position.set(0, 0, 0);
+  obj.scale.setScalar(1);
+  obj.updateMatrixWorld(true);
+
+  const initialBox = new THREE.Box3().setFromObject(obj);
+  const size = new THREE.Vector3();
+  const center = new THREE.Vector3();
+  initialBox.getSize(size);
+  initialBox.getCenter(center);
+
+  let scale = 1;
+  if (opts.targetWidth && size.x > 0) {
+    scale = opts.targetWidth / size.x;
+  } else if (opts.targetMaxDim) {
+    const maxDim = Math.max(size.x, size.y, size.z);
+    if (maxDim > 0) scale = opts.targetMaxDim / maxDim;
+  }
+
+  obj.scale.setScalar(scale);
+  obj.position.set(-center.x * scale, -center.y * scale, -center.z * scale);
+  obj.rotation.set(0, opts.rotY ?? 0, 0);
+  obj.updateMatrixWorld(true);
+
+  const scaledBox = new THREE.Box3().setFromObject(obj);
+  const surfaceY = opts.surfaceY ?? 0;
+
+  if (opts.alignTopToZero) {
+    obj.position.y += -scaledBox.max.y;
+  } else {
+    obj.position.y += surfaceY - scaledBox.min.y;
+  }
+
+  obj.position.x += opts.x;
+  obj.position.z += opts.z;
+  obj.updateMatrixWorld(true);
+
+  return { obj, baseY: obj.position.y };
 }
 
 function applyHoverGlow(obj: THREE.Object3D | null, active: boolean, mood: Mood, reducedMotion: boolean) {
@@ -72,7 +123,7 @@ function applyHoverGlow(obj: THREE.Object3D | null, active: boolean, mood: Mood,
     if (active) {
       mat.emissive.setHex(glowHex);
       gsap.to(mat, {
-        emissiveIntensity: mood === 'night' ? 0.24 : mood === 'sunset' ? 0.18 : 0.11,
+        emissiveIntensity: mood === 'night' ? 0.24 : mood === 'sunset' ? 0.18 : 0.1,
         duration: reducedMotion ? 0 : 0.24,
         overwrite: true
       });
@@ -89,100 +140,243 @@ function applyHoverGlow(obj: THREE.Object3D | null, active: boolean, mood: Mood,
   });
 }
 
-function StudioGlbContent({
+function DeskGlbScene({
   mood,
   activeSection,
+  focusRunning,
   reducedMotion,
   onHoverChange,
   onSelectSection,
-  onCycleMood
-}: Pick<
-  DeskDioramaProps,
-  'mood' | 'activeSection' | 'reducedMotion' | 'onHoverChange' | 'onSelectSection' | 'onCycleMood'
->) {
-  const { scene } = useGLTF(GLB_URL);
+  onCycleMood,
+  onToggleFocus,
+  onPlantRustle
+}: Omit<DeskDioramaProps, 'quality' | 'profileData'>) {
+  const urls = useMemo(() => Object.values(MODELS), []);
+  const gltfs = useGLTF(urls) as Array<{ scene: THREE.Group }>;
+
+  const scenes = useMemo(() => {
+    const keys = Object.keys(MODELS) as ModelKey[];
+    const map = {} as Record<ModelKey, THREE.Group>;
+    keys.forEach((key, idx) => {
+      map[key] = gltfs[idx].scene;
+    });
+    return map;
+  }, [gltfs]);
+
   const [hovered, setHovered] = useState<string | null>(null);
+  const [plantImpulse, setPlantImpulse] = useState(0);
+  const steamRefs = useRef<(THREE.Mesh | null)[]>([]);
+  const spotTarget = useMemo(() => {
+    const obj = new THREE.Object3D();
+    obj.position.set(1.2, 0, 0.25);
+    return obj;
+  }, []);
 
-  // Clone and arrange each named assembly flush onto the desk surface (y = 0)
-  const parts = useMemo(() => {
-    const rootClone = scene.clone(true);
-    const monitor = rootClone.getObjectByName('Ultrawide_Monitor') || null;
-    const tower = rootClone.getObjectByName('PC_Tower') || null;
-    const keyboard = rootClone.getObjectByName('Mechanical_Keyboard') || null;
-    const mouse = rootClone.getObjectByName('Ergonomic_Mouse') || null;
-    const headphones = rootClone.getObjectByName('Headphone_Stand_And_Headphones') || null;
+  const layout = useMemo(() => {
+    // Align desk top near y = 0 so every prop rests cleanly on top
+    const desk = normalizeAndPlace(scenes.desk, {
+      x: 0,
+      z: 0,
+      targetWidth: 6.8,
+      alignTopToZero: true
+    });
 
-    const list: Array<{
-      id: 'laptop' | 'books' | 'phone' | 'memo' | 'lamp';
-      label: string;
-      obj: THREE.Object3D;
-      baseY: number;
-    }> = [];
+    const laptop = normalizeAndPlace(scenes.laptop, {
+      x: 0.05,
+      z: 0.16,
+      rotY: 0.04,
+      targetMaxDim: 2.05,
+      surfaceY: 0
+    });
 
-    if (monitor) {
-      monitor.removeFromParent();
-      enhanceMaterials(monitor);
-      const baseY = placeOnSurface(monitor, -0.05, -0.68, 0.0, 0.88, 0);
-      list.push({ id: 'laptop', label: 'Monitor · Projects', obj: monitor, baseY });
-    }
-    if (tower) {
-      tower.removeFromParent();
-      enhanceMaterials(tower);
-      const baseY = placeOnSurface(tower, 2.48, -0.44, -0.22, 0.88, 0);
-      list.push({ id: 'lamp', label: 'PC Tower · Lighting Mood', obj: tower, baseY });
-    }
-    if (keyboard) {
-      keyboard.removeFromParent();
-      enhanceMaterials(keyboard);
-      const baseY = placeOnSurface(keyboard, -0.18, 0.72, 0.02, 0.96, 0.024);
-      list.push({ id: 'books', label: 'Keyboard · Skills', obj: keyboard, baseY });
-    }
-    if (mouse) {
-      mouse.removeFromParent();
-      enhanceMaterials(mouse);
-      const baseY = placeOnSurface(mouse, 1.38, 0.74, -0.08, 0.96, 0.024);
-      list.push({ id: 'memo', label: 'Mouse · About / Now', obj: mouse, baseY });
-    }
-    if (headphones) {
-      headphones.removeFromParent();
-      enhanceMaterials(headphones);
-      const baseY = placeOnSurface(headphones, -2.35, -0.18, 0.42, 0.92, 0);
-      list.push({ id: 'phone', label: 'Headphones · Contact', obj: headphones, baseY });
-    }
+    const books = normalizeAndPlace(scenes.books, {
+      x: -2.02,
+      z: 0.45,
+      rotY: 0.34,
+      targetMaxDim: 1.4,
+      surfaceY: 0
+    });
 
-    return list;
-  }, [scene]);
+    const phone = normalizeAndPlace(scenes.phone, {
+      x: 2.08,
+      z: 0.56,
+      rotY: -0.46,
+      targetMaxDim: 0.95,
+      surfaceY: 0
+    });
 
-  const refMap = useRef<Record<string, THREE.Object3D>>({});
+    const lamp = normalizeAndPlace(scenes.lamp, {
+      x: -2.35,
+      z: -0.92,
+      rotY: 0.36,
+      targetMaxDim: 1.9,
+      surfaceY: 0
+    });
+
+    const memo = normalizeAndPlace(scenes.memo, {
+      x: -1.35,
+      z: -0.98,
+      rotY: 0.22,
+      targetMaxDim: 0.96,
+      surfaceY: 0
+    });
+
+    const mug = normalizeAndPlace(scenes.mug, {
+      x: 1.48,
+      z: -0.78,
+      rotY: -0.65,
+      targetMaxDim: 0.72,
+      surfaceY: 0
+    });
+
+    const plant = normalizeAndPlace(scenes.plant, {
+      x: 2.38,
+      z: -0.82,
+      targetMaxDim: 1.15,
+      surfaceY: 0
+    });
+
+    const cable = normalizeAndPlace(scenes.cable, {
+      x: 1.18,
+      z: -0.75,
+      targetMaxDim: 1.35,
+      surfaceY: 0
+    });
+
+    const pen = normalizeAndPlace(scenes.pen, {
+      x: -0.82,
+      z: -0.82,
+      rotY: 0.48,
+      targetMaxDim: 0.68,
+      surfaceY: 0
+    });
+
+    const glasses = normalizeAndPlace(scenes.glasses, {
+      x: -1.32,
+      z: 1.18,
+      rotY: 0.42,
+      targetMaxDim: 0.68,
+      surfaceY: 0
+    });
+
+    const headphones = normalizeAndPlace(scenes.headphones, {
+      x: -2.55,
+      z: 1.12,
+      rotY: 0.56,
+      targetMaxDim: 0.92,
+      surfaceY: 0
+    });
+
+    const stickyNotes = normalizeAndPlace(scenes.stickyNotes, {
+      x: 1.38,
+      z: 0.92,
+      rotY: 0.18,
+      targetMaxDim: 0.72,
+      surfaceY: 0
+    });
+
+    return {
+      desk,
+      laptop,
+      books,
+      phone,
+      lamp,
+      memo,
+      mug,
+      plant,
+      cable,
+      pen,
+      glasses,
+      headphones,
+      stickyNotes
+    };
+  }, [scenes]);
+
+  const interactiveItems = useMemo(
+    () => [
+      { id: 'laptop', label: 'Projects', item: layout.laptop, lift: 0.075 },
+      { id: 'books', label: 'Skills', item: layout.books, lift: 0.075 },
+      { id: 'phone', label: 'Contact', item: layout.phone, lift: 0.075 },
+      { id: 'lamp', label: 'Lighting Mood', item: layout.lamp, lift: 0.035 },
+      { id: 'memo', label: 'About / Now', item: layout.memo, lift: 0.065 },
+      { id: 'mug', label: focusRunning ? 'Pause Focus' : 'Start Focus (25m)', item: layout.mug, lift: 0.055 },
+      { id: 'plant', label: 'Rustle Leaf', item: layout.plant, lift: 0.02 }
+    ],
+    [layout, focusRunning]
+  );
 
   useEffect(() => {
-    parts.forEach((p) => {
-      refMap.current[p.id] = p.obj;
-      const isActive = hovered === p.id && !activeSection;
-      const lift = p.id === 'lamp' ? 0.03 : 0.065;
-      gsap.to(p.obj.position, {
-        y: isActive ? p.baseY + (reducedMotion ? 0 : lift) : p.baseY,
-        duration: reducedMotion ? 0 : 0.32,
+    interactiveItems.forEach(({ id, item, lift }) => {
+      const isActive = hovered === id && !activeSection;
+      gsap.to(item.obj.position, {
+        y: isActive ? item.baseY + (reducedMotion ? 0 : lift) : item.baseY,
+        duration: reducedMotion ? 0 : 0.3,
         ease: isActive ? 'back.out(1.6)' : 'power2.out'
       });
-      applyHoverGlow(p.obj, isActive, mood, reducedMotion);
+      applyHoverGlow(item.obj, isActive, mood, reducedMotion);
     });
-  }, [hovered, activeSection, mood, parts, reducedMotion]);
+  }, [hovered, activeSection, mood, interactiveItems, reducedMotion]);
+
+  useFrame((state, delta) => {
+    if (reducedMotion) return;
+    const elapsed = state.clock.elapsedTime;
+
+    // Gentle rising steam puffs over the coffee mug
+    const steamSpeed = focusRunning ? 0.95 : 0.55;
+    const steamOpacity = focusRunning ? 0.42 : 0.22;
+    steamRefs.current.forEach((mesh, i) => {
+      if (!mesh) return;
+      const phase = i * 2.1;
+      const cycle = (elapsed * steamSpeed + phase) % 3;
+      mesh.position.y = 0.52 + cycle * (focusRunning ? 0.34 : 0.24);
+      mesh.position.x = Math.sin(elapsed * 1.6 + phase) * 0.05;
+      const s = (focusRunning ? 0.85 : 0.7) + cycle * 0.35;
+      mesh.scale.setScalar(s);
+      const mat = mesh.material as THREE.MeshBasicMaterial;
+      mat.opacity = Math.max(0, steamOpacity * (1 - cycle / 3));
+    });
+
+    // Playful rustle impulse on the potted plant
+    if (plantImpulse > 0.005) {
+      setPlantImpulse((v) => Math.max(0, v - delta * 2.2));
+    }
+    const sway = Math.sin(elapsed * 1.15) * 0.012;
+    const rustle = Math.sin(elapsed * 22) * 0.07 * plantImpulse;
+    layout.plant.obj.rotation.z = sway + rustle;
+  });
+
+  const handleClick = (id: string) => {
+    if (id === 'lamp') {
+      onCycleMood();
+    } else if (id === 'mug') {
+      onToggleFocus();
+    } else if (id === 'plant') {
+      setPlantImpulse(1);
+      onPlantRustle();
+    } else {
+      onSelectSection(id as DeskSection);
+    }
+  };
 
   const isNight = mood === 'night';
   const isSunset = mood === 'sunset';
+  const lampSpotIntensity = isNight ? 18.0 : isSunset ? 10.5 : 1.0;
 
   return (
-    <group name="studio3d-workstation">
-      {parts.map((part) => (
+    <group name="desk-world">
+      {/* Grounded desk with mat */}
+      <primitive object={layout.desk.obj} />
+
+      {/* Interactive hero GLB models */}
+      {interactiveItems.map(({ id, label, item }) => (
         <primitive
-          key={part.id}
-          object={part.obj}
+          key={id}
+          object={item.obj}
           onPointerOver={(e: { stopPropagation: () => void }) => {
             e.stopPropagation();
             if (activeSection) return;
-            setHovered(part.id);
-            onHoverChange(part.id, part.label);
+            setHovered(id);
+            onHoverChange(id, label);
             document.body.style.cursor = 'pointer';
           }}
           onPointerOut={() => {
@@ -192,133 +386,80 @@ function StudioGlbContent({
           }}
           onClick={(e: { stopPropagation: () => void }) => {
             e.stopPropagation();
-            if (part.id === 'lamp') onCycleMood();
-            else onSelectSection(part.id);
+            handleClick(id);
           }}
         />
       ))}
 
-      {/* Subtle ambient bounce light emanating from the PC tower / desk horizon at dusk & night */}
-      <pointLight
-        color={isSunset ? '#ffb178' : '#f0b66a'}
-        intensity={isNight ? 5.2 : isSunset ? 2.6 : 0.3}
-        distance={7.5}
-        decay={2}
-        position={[2.15, 1.15, -0.15]}
+      {/* Desk clutter GLB props */}
+      <primitive object={layout.cable.obj} />
+      <primitive object={layout.pen.obj} />
+      <primitive object={layout.glasses.obj} />
+      <primitive object={layout.headphones.obj} />
+      <primitive object={layout.stickyNotes.obj} />
+
+      {/* Rising steam puffs anchored above coffee mug */}
+      <group position={[1.48, 0, -0.78]}>
+        {[0, 1, 2].map((i) => (
+          <mesh
+            key={i}
+            ref={(el) => {
+              steamRefs.current[i] = el;
+            }}
+            position={[(i - 1) * 0.04, 0.56 + i * 0.14, 0]}
+          >
+            <sphereGeometry args={[0.055, 12, 10]} />
+            <meshBasicMaterial color="#ffffff" transparent opacity={0.22} depthWrite={false} />
+          </mesh>
+        ))}
+      </group>
+
+      {/* Warm desk lamp spotlight */}
+      <primitive object={spotTarget} />
+      <spotLight
+        color={isSunset ? '#ffc086' : '#ffcf87'}
+        intensity={lampSpotIntensity}
+        distance={10}
+        angle={Math.PI / 3.1}
+        penumbra={0.65}
+        decay={1.3}
+        position={[-1.9, 1.75, -0.72]}
+        target={spotTarget}
+        castShadow
+        shadow-mapSize-width={1024}
+        shadow-mapSize-height={1024}
+        shadow-bias={-0.0005}
+        shadow-normalBias={0.02}
       />
-      {/* Cool screen glow bouncing subtly onto keyboard and desk mat */}
+
+      {/* Subtle screen bounce glow at dusk & night */}
       <pointLight
         color={isNight ? '#82aaff' : '#dce8ff'}
-        intensity={isNight ? 3.2 : isSunset ? 1.4 : 0.45}
+        intensity={isNight ? 2.6 : isSunset ? 1.2 : 0.35}
         distance={5.5}
         decay={2}
-        position={[0, 1.1, 0.15]}
+        position={[0.05, 0.9, 0.25]}
       />
     </group>
   );
 }
 
-useGLTF.preload(GLB_URL);
+Object.values(MODELS).forEach((url) => useGLTF.preload(url));
 
 export function DeskDiorama(props: DeskDioramaProps) {
-  const { mood, quality } = props;
-  const useMaps = quality !== 'lite';
-  const mapRes = quality === 'ultra' ? 1024 : 512;
-
-  const woodTex = useMemo(() => createWoodTexture(), []);
-  const woodPBR = useMemo(() => createWoodPBRMaps(mapRes), [mapRes]);
-  const linenBump = useMemo(() => createLinenBumpMap(256), []);
-
-  const geos = useMemo(
-    () => ({
-      deskTop: new RoundedBoxGeometry(7.2, 0.22, 3.8, 4, 0.06),
-      deskApron: new RoundedBoxGeometry(6.2, 0.32, 3.1, 3, 0.03),
-      drawerFront: new RoundedBoxGeometry(2.2, 0.22, 0.08, 3, 0.025),
-      deskMat: new RoundedBoxGeometry(3.6, 0.024, 1.6, 3, 0.012)
-    }),
-    []
-  );
-
-  const isNight = mood === 'night';
-
   return (
-    <group name="desk-world">
-      {/* Grounded architectural studio desk surface at y = 0 */}
-      <group name="studio-desk">
-        <mesh geometry={geos.deskTop} position={[0, -0.11, 0]} castShadow receiveShadow>
-          <meshStandardMaterial
-            map={woodTex}
-            bumpMap={useMaps ? woodPBR.bumpMap : undefined}
-            bumpScale={0.014}
-            roughnessMap={useMaps ? woodPBR.roughnessMap : undefined}
-            roughness={isNight ? 0.62 : 0.72}
-            metalness={0.05}
-            envMapIntensity={1.1}
-          />
-        </mesh>
-        <mesh geometry={geos.deskApron} position={[0, -0.36, 0]} castShadow receiveShadow>
-          <meshStandardMaterial
-            color="#6f4828"
-            roughness={0.78}
-            metalness={0.04}
-            bumpMap={useMaps ? woodPBR.bumpMap : undefined}
-            bumpScale={0.008}
-          />
-        </mesh>
-        <mesh geometry={geos.drawerFront} position={[0, -0.36, 1.56]} castShadow receiveShadow>
-          <meshStandardMaterial
-            map={woodTex}
-            bumpMap={useMaps ? woodPBR.bumpMap : undefined}
-            bumpScale={0.01}
-            roughness={0.72}
-            metalness={0.04}
-          />
-        </mesh>
-        <mesh position={[0, -0.36, 1.64]}>
-          <sphereGeometry args={[0.055, 18, 12]} />
-          <meshStandardMaterial color="#d4a657" roughness={0.26} metalness={0.88} />
-        </mesh>
-        {[
-          [-2.9, -1.35],
-          [2.9, -1.35],
-          [-2.9, 1.35],
-          [2.9, 1.35]
-        ].map(([x, z], i) => (
-          <mesh
-            key={i}
-            position={[x, -1.42, z]}
-            rotation={[z < 0 ? 0.05 : -0.05, 0, x < 0 ? -0.06 : 0.06]}
-            castShadow
-            receiveShadow
-          >
-            <cylinderGeometry args={[0.11, 0.075, 2.4, 16]} />
-            <meshStandardMaterial color="#6f4828" roughness={0.78} metalness={0.04} />
-          </mesh>
-        ))}
-
-        {/* Woven charcoal studio desk mat underneath keyboard & mouse */}
-        <mesh geometry={geos.deskMat} position={[0.2, 0.012, 0.72]} receiveShadow>
-          <meshStandardMaterial
-            color="#2c3038"
-            bumpMap={useMaps ? linenBump : undefined}
-            bumpScale={0.009}
-            roughness={0.94}
-            metalness={0.02}
-          />
-        </mesh>
-      </group>
-
-      {/* Studio3D GLB workstation */}
-      <Suspense fallback={null}>
-        <StudioGlbContent
-          mood={props.mood}
-          activeSection={props.activeSection}
-          reducedMotion={props.reducedMotion}
-          onHoverChange={props.onHoverChange}
-          onSelectSection={props.onSelectSection}
-          onCycleMood={props.onCycleMood}
-        />
-      </Suspense>
-    </group>
+    <Suspense fallback={null}>
+      <DeskGlbScene
+        mood={props.mood}
+        activeSection={props.activeSection}
+        focusRunning={props.focusRunning}
+        reducedMotion={props.reducedMotion}
+        onHoverChange={props.onHoverChange}
+        onSelectSection={props.onSelectSection}
+        onCycleMood={props.onCycleMood}
+        onToggleFocus={props.onToggleFocus}
+        onPlantRustle={props.onPlantRustle}
+      />
+    </Suspense>
   );
 }

@@ -1,0 +1,224 @@
+[
+  {
+    "file": "01_desk_with_mat.glb",
+    "title": "1. Desk (with Desk Mat)",
+    "tris": 3292,
+    "parts": 14,
+    "materials": 4,
+    "images": 12,
+    "kb": 1472.4,
+    "ext": [
+      6.8,
+      2.949,
+      3.6
+    ],
+    "min_y": 0.0,
+    "extensions": []
+  },
+  {
+    "file": "02_laptop.glb",
+    "title": "2. Laptop (Projects)",
+    "tris": 10800,
+    "parts": 12,
+    "materials": 7,
+    "images": 3,
+    "kb": 433.7,
+    "ext": [
+      2.05,
+      1.406,
+      1.38
+    ],
+    "min_y": 0.0,
+    "extensions": [
+      "KHR_materials_clearcoat"
+    ]
+  },
+  {
+    "file": "03_book_stack.glb",
+    "title": "3. Hardcover Books (Skills)",
+    "tris": 1592,
+    "parts": 13,
+    "materials": 10,
+    "images": 21,
+    "kb": 1551.2,
+    "ext": [
+      1.483,
+      0.642,
+      1.181
+    ],
+    "min_y": 0.0,
+    "extensions": []
+  },
+  {
+    "file": "04_smartphone_stand.glb",
+    "title": "4. Smartphone Stand (Contact)",
+    "tris": 2836,
+    "parts": 6,
+    "materials": 4,
+    "images": 3,
+    "kb": 567.8,
+    "ext": [
+      0.68,
+      0.923,
+      0.54
+    ],
+    "min_y": 0.0,
+    "extensions": [
+      "KHR_materials_clearcoat"
+    ]
+  },
+  {
+    "file": "05_architect_lamp.glb",
+    "title": "5. Architect Desk Lamp",
+    "tris": 4752,
+    "parts": 10,
+    "materials": 4,
+    "images": 3,
+    "kb": 255.5,
+    "ext": [
+      0.92,
+      1.658,
+      1.291
+    ],
+    "min_y": 0.0,
+    "extensions": [
+      "KHR_materials_clearcoat"
+    ]
+  },
+  {
+    "file": "06_memo_pad_pencil.glb",
+    "title": "6. Memo Pad & Pencil",
+    "tris": 872,
+    "parts": 7,
+    "materials": 7,
+    "images": 1,
+    "kb": 101.7,
+    "ext": [
+      0.793,
+      0.101,
+      0.94
+    ],
+    "min_y": 0.0,
+    "extensions": []
+  },
+  {
+    "file": "07_coffee_mug_coaster.glb",
+    "title": "7. Coffee Mug & Coaster",
+    "tris": 2060,
+    "parts": 4,
+    "materials": 3,
+    "images": 3,
+    "kb": 369.6,
+    "ext": [
+      0.73,
+      0.557,
+      0.64
+    ],
+    "min_y": 0.0,
+    "extensions": [
+      "KHR_materials_clearcoat"
+    ]
+  },
+  {
+    "file": "08_potted_houseplant.glb",
+    "title": "8. Potted Houseplant",
+    "tris": 2864,
+    "parts": 9,
+    "materials": 5,
+    "images": 4,
+    "kb": 537.5,
+    "ext": [
+      1.002,
+      1.073,
+      1.079
+    ],
+    "min_y": 0.0,
+    "extensions": [
+      "KHR_materials_clearcoat"
+    ]
+  },
+  {
+    "file": "09_braided_cable.glb",
+    "title": "9. Braided Charging Cable",
+    "tris": 3632,
+    "parts": 3,
+    "materials": 3,
+    "images": 5,
+    "kb": 363.8,
+    "ext": [
+      0.858,
+      0.04,
+      0.719
+    ],
+    "min_y": 0.0,
+    "extensions": []
+  },
+  {
+    "file": "10_fountain_pen.glb",
+    "title": "10. Fountain Pen",
+    "tris": 1064,
+    "parts": 6,
+    "materials": 4,
+    "images": 0,
+    "kb": 38.2,
+    "ext": [
+      0.634,
+      0.056,
+      0.056
+    ],
+    "min_y": 0.0,
+    "extensions": [
+      "KHR_materials_clearcoat"
+    ]
+  },
+  {
+    "file": "11_eyeglasses.glb",
+    "title": "11. Eyeglasses",
+    "tris": 2596,
+    "parts": 9,
+    "materials": 3,
+    "images": 1,
+    "kb": 88.6,
+    "ext": [
+      0.747,
+      0.058,
+      0.309
+    ],
+    "min_y": 0.0,
+    "extensions": [
+      "KHR_materials_clearcoat"
+    ]
+  },
+  {
+    "file": "12_studio_headphones.glb",
+    "title": "12. Studio Headphones",
+    "tris": 4224,
+    "parts": 7,
+    "materials": 3,
+    "images": 3,
+    "kb": 221.5,
+    "ext": [
+      0.892,
+      0.404,
+      0.772
+    ],
+    "min_y": 0.0,
+    "extensions": []
+  },
+  {
+    "file": "13_sticky_notes.glb",
+    "title": "13. Sticky Notes (Pair)",
+    "tris": 160,
+    "parts": 2,
+    "materials": 2,
+    "images": 0,
+    "kb": 8.2,
+    "ext": [
+      0.769,
+      0.04,
+      0.469
+    ],
+    "min_y": 0.0,
+    "extensions": []
+  }
+]
